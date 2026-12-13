@@ -1,0 +1,75 @@
+@model ReportViewModel
+@{ ViewData["Title"] = "Fundraising Reports"; }
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0"><i class="bi bi-bar-chart-line"></i> Fundraising Reports &amp; Analytics</h1>
+  <div class="no-print">
+    <a class="btn btn-outline-success" asp-action="ExportCsv" asp-route-from="@Model.From?.ToString("yyyy-MM-dd")" asp-route-to="@Model.To?.ToString("yyyy-MM-dd")" asp-route-campaignId="@Model.CampaignId"><i class="bi bi-download"></i> Export CSV</a>
+    <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+  </div>
+</div>
+
+<form method="get" class="card p-3 mb-4 no-print"><div class="row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label">From</label><input type="date" name="from" value="@Model.From?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+  <div class="col-md-3"><label class="form-label">To</label><input type="date" name="to" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" /></div>
+  <div class="col-md-4"><label class="form-label">Campaign</label>
+    <select name="campaignId" class="form-select" asp-items="(SelectList)ViewBag.Campaigns"><option value="">All campaigns</option></select></div>
+  <div class="col-md-2"><button class="btn btn-success">Apply</button> <a class="btn btn-link" asp-action="Index">Reset</a></div>
+</div></form>
+
+@if (Model.FilterError != null) { <div class="alert alert-warning">@Model.FilterError</div> }
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card p-3"><div class="text-muted">Total raised</div><div class="stat text-success">@Model.TotalRaised.ToString("N0")</div><small>RWF</small></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-muted">Donations / donors</div><div class="stat">@Model.DonationCount / @Model.DonorCount</div><small>in selected period</small></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-muted">Average · Largest</div><div class="fs-5 fw-bold">@Model.AverageDonation.ToString("N0")</div><small>largest: @Model.LargestDonation.ToString("N0") RWF</small></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-muted">Target reached</div><div class="stat">@(Model.TargetPercent)%</div><small>of @Model.Target.ToString("N0") RWF</small></div></div>
+</div>
+
+@if (Model.DonationCount == 0)
+{
+  <div class="alert alert-info">No donations match the selected filters.</div>
+}
+else
+{
+<div class="row g-4 mb-4">
+  <div class="col-lg-7"><div class="card p-3"><h2 class="h6">Donations per month (RWF)</h2><canvas id="monthChart" height="130"></canvas></div></div>
+  <div class="col-lg-5"><div class="card p-3"><h2 class="h6">Value by payment method</h2><canvas id="methodChart" height="190"></canvas></div></div>
+</div>
+<div class="row g-4 mb-4">
+  <div class="col-lg-6"><div class="card p-3"><h2 class="h6">Number of donations by size (RWF)</h2><canvas id="bandChart" height="150"></canvas></div></div>
+  <div class="col-lg-6"><div class="card p-3"><h2 class="h6">Individual vs organization giving</h2><canvas id="typeChart" height="150"></canvas></div></div>
+</div>
+}
+
+<div class="card mb-4"><div class="card-header bg-white fw-semibold">Campaign performance</div>
+  <div class="table-responsive"><table class="table mb-0 align-middle"><thead class="table-light"><tr><th>Campaign</th><th>Raised (RWF)</th><th>Target (RWF)</th><th style="width:160px">Progress</th><th>Gifts</th><th>Donors</th><th>Average gift</th></tr></thead><tbody>
+  @foreach (var c in Model.CampaignStats)
+  { <tr><td>@c.Title <span class="badge bg-light text-dark border">@c.Status</span></td><td>@c.Raised.ToString("N0")</td><td>@c.Target.ToString("N0")</td>
+      <td><div class="progress"><div class="progress-bar bg-success" style="width:@(c.Percent)%">@(c.Percent)%</div></div></td><td>@c.Gifts</td><td>@c.Donors</td><td>@c.Average.ToString("N0")</td></tr> }
+  </tbody></table></div></div>
+
+<div class="card mb-4"><div class="card-header bg-white fw-semibold">Top 5 donors</div>
+  <table class="table mb-0"><thead class="table-light"><tr><th>Donor</th><th>Type</th><th>Gifts</th><th class="text-end">Total (RWF)</th><th class="text-end">Share of total</th></tr></thead><tbody>
+  @foreach (var d in Model.TopDonors) { <tr><td>@d.Name</td><td>@d.Type</td><td>@d.Gifts</td><td class="text-end">@d.Total.ToString("N0")</td><td class="text-end">@d.Share.ToString("0.0")%</td></tr> }
+  @if (!Model.TopDonors.Any()) { <tr><td colspan="5" class="text-center text-muted py-3">No data.</td></tr> }
+  </tbody></table></div>
+
+@section Scripts {
+@if (Model.DonationCount > 0)
+{
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const palette = ['#198754','#0d6efd','#fd7e14','#6f42c1','#dc3545'];
+  new Chart(document.getElementById('monthChart'), { type:'bar',
+    data:{ labels:@Json.Serialize(Model.MonthLabels), datasets:[{ label:'RWF', data:@Json.Serialize(Model.MonthTotals), backgroundColor:'#198754' }] },
+    options:{ plugins:{ legend:{ display:false } } } });
+  new Chart(document.getElementById('methodChart'), { type:'doughnut',
+    data:{ labels:@Json.Serialize(Model.MethodLabels), datasets:[{ data:@Json.Serialize(Model.MethodTotals), backgroundColor:palette }] } });
+  new Chart(document.getElementById('bandChart'), { type:'bar',
+    data:{ labels:@Json.Serialize(Model.BandLabels), datasets:[{ label:'Donations', data:@Json.Serialize(Model.BandCounts), backgroundColor:'#0d6efd' }] },
+    options:{ plugins:{ legend:{ display:false } }, scales:{ y:{ ticks:{ precision:0 } } } } });
+  new Chart(document.getElementById('typeChart'), { type:'pie',
+    data:{ labels:@Json.Serialize(Model.TypeLabels), datasets:[{ data:@Json.Serialize(Model.TypeTotals), backgroundColor:palette }] } });
+</script>
+}
+}

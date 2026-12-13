@@ -1,0 +1,18 @@
+@model Donation
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<input type="hidden" asp-for="Id" />
+<div class="row">
+  <div class="col-md-6 mb-3"><label asp-for="CampaignId" class="form-label"></label>
+    <select asp-for="CampaignId" class="form-select" asp-items="(SelectList)ViewBag.Campaigns"><option value="0">-- Select campaign --</option></select>
+    <span asp-validation-for="CampaignId" class="text-danger"></span></div>
+  <div class="col-md-6 mb-3"><label asp-for="DonorId" class="form-label"></label>
+    <select asp-for="DonorId" class="form-select" asp-items="(SelectList)ViewBag.Donors"><option value="0">-- Select donor --</option></select>
+    <span asp-validation-for="DonorId" class="text-danger"></span></div>
+  <div class="col-md-4 mb-3"><label asp-for="Amount" class="form-label"></label><input asp-for="Amount" class="form-control" /><span asp-validation-for="Amount" class="text-danger"></span></div>
+  <div class="col-md-4 mb-3"><label asp-for="DonationDate" class="form-label"></label><input asp-for="DonationDate" type="date" class="form-control" /><span asp-validation-for="DonationDate" class="text-danger"></span></div>
+  <div class="col-md-4 mb-3"><label asp-for="PaymentMethod" class="form-label"></label>
+    <select asp-for="PaymentMethod" class="form-select" asp-items="new SelectList(Donation.Methods)"><option value="">-- Select --</option></select>
+    <span asp-validation-for="PaymentMethod" class="text-danger"></span></div>
+</div>
+<div class="mb-3"><label asp-for="ReferenceNumber" class="form-label"></label><input asp-for="ReferenceNumber" class="form-control" placeholder="e.g. REF-0011" /><span asp-validation-for="ReferenceNumber" class="text-danger"></span></div>
+<div class="mb-3"><label asp-for="Notes" class="form-label"></label><textarea asp-for="Notes" rows="2" class="form-control"></textarea><span asp-validation-for="Notes" class="text-danger"></span></div>

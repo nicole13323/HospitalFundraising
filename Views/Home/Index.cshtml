@@ -1,0 +1,40 @@
+@model DashboardViewModel
+@{ ViewData["Title"] = "Dashboard"; }
+<div class="p-4 mb-4 bg-white rounded shadow-sm">
+  <h1 class="h3 text-success"><i class="bi bi-heart-pulse"></i> Hospital Fundraising Management System</h1>
+  <p class="mb-0 text-muted">Helps the hospital's fundraising office plan campaigns, register donors and record donations,
+     so staff and management can track progress toward each funding target.</p>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card p-3"><div class="text-muted">Total Raised</div><div class="stat text-success">@Model.TotalRaised.ToString("N0") RWF</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-muted">Donations</div><div class="stat">@Model.DonationCount</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-muted">Donors</div><div class="stat">@Model.DonorCount</div></div></div>
+  <div class="col-md-3"><div class="card p-3"><div class="text-muted">Active Campaigns</div><div class="stat">@Model.ActiveCampaigns</div></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-3"><h2 class="h5">Active campaign progress</h2>
+      @foreach (var c in Model.Campaigns)
+      {
+        <div class="mb-3">
+          <div class="d-flex justify-content-between"><a asp-controller="Campaigns" asp-action="Details" asp-route-id="@c.Id">@c.Title</a><small>@c.Raised.ToString("N0") / @c.Target.ToString("N0") RWF</small></div>
+          <div class="progress"><div class="progress-bar bg-success" style="width:@(c.Percent)%">@(c.Percent)%</div></div>
+        </div>
+      }
+      @if (!Model.Campaigns.Any()) { <p class="text-muted">No active campaigns.</p> }
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-3"><h2 class="h5">Recent donations</h2>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Date</th><th>Donor</th><th>Campaign</th><th class="text-end">Amount</th></tr></thead>
+        <tbody>
+        @foreach (var d in Model.Recent)
+        {
+          <tr><td>@d.DonationDate.ToString("dd MMM yyyy")</td><td>@d.Donor.FullName</td><td>@d.Campaign.Title</td><td class="text-end">@d.Amount.ToString("N0")</td></tr>
+        }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
